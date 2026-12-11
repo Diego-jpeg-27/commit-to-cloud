@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventario de servidores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="band topo">
+    <div class="marca">
+      <span class="logo">c2c</span>
+      <span>commit-to-cloud</span>
+    </div>
+    <span id="saude" class="saude">verificando api</span>
+  </header>
+
+  <section class="band resumo">
+    <div class="titulo">
+      <h1>Inventario de servidores</h1>
+      <p>Cadastro dos servidores e servicos da infraestrutura, com sistema, status e responsavel.</p>
+    </div>
+    <div class="numeros">
+      <div class="destaque">
+        <strong id="n-ativo">0</strong>
+        <span>ativos</span>
+      </div>
+      <div><strong id="n-total">0</strong><span>total</span></div>
+      <div><strong id="n-manutencao">0</strong><span>em manutencao</span></div>
+      <div><strong id="n-inativo">0</strong><span>inativos</span></div>
+    </div>
+  </section>
+
+  <main class="band conteudo">
+    <form id="form">
+      <h2 id="titulo-form">Novo servidor</h2>
+      <input type="hidden" id="id">
+      <label for="nome">Nome</label>
+      <input id="nome" required maxlength="100" placeholder="web-01">
+      <label for="ip">IP</label>
+      <input id="ip" required maxlength="45" placeholder="10.0.0.10">
+      <label for="sistema">Sistema operacional</label>
+      <input id="sistema" required maxlength="60" placeholder="Ubuntu 24.04">
+      <label for="status">Status</label>
+      <select id="status">
+        <option value="ativo">Ativo</option>
+        <option value="manutencao">Em manutencao</option>
+        <option value="inativo">Inativo</option>
+      </select>
+      <label for="responsavel">Responsavel</label>
+      <input id="responsavel" required maxlength="100" placeholder="Nome de quem cuida">
+      <div class="botoes">
+        <button type="submit" id="salvar">Cadastrar</button>
+        <button type="button" id="cancelar" class="secundario" hidden>Cancelar</button>
+      </div>
+      <p id="erro" role="alert"></p>
+    </form>
+
+    <section class="lista">
+      <div class="lista-topo">
+        <h2>Servidores</h2>
+        <input id="busca" type="search" placeholder="Buscar por nome, IP ou responsavel">
+      </div>
+      <div class="scroll">
+        <table class="stack">
+          <thead>
+            <tr><th>Nome</th><th>IP</th><th>Sistema</th><th>Status</th><th>Responsavel</th><th></th></tr>
+          </thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </div>
+      <p id="vazio" class="vazio" hidden>Nenhum servidor cadastrado ainda. Use o formulario ao lado para adicionar o primeiro.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
