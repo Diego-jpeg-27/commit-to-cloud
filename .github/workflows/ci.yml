@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  REGISTRO: ghcr.io/diego-jpeg-27
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+
+  integracao:
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    env:
+      GHCR_OWNER: diego-jpeg-27
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build das imagens
+        run: |
+          docker build -t $REGISTRO/commit-to-cloud-backend:$TAG backend
+          docker build -t $REGISTRO/commit-to-cloud-frontend:$TAG frontend
+
+      - name: Sobe o ambiente com o Compose de producao
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yaml -f compose.prod.yaml up -d --pull never --wait
+
+      - name: Testa health e gravacao + leitura
+        run: sh scripts/teste-api.sh http://localhost
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.prod.yaml logs
+
+      - name: Derruba o ambiente
+        if: always()
+        run: docker compose -f compose.yaml -f compose.prod.yaml down -v
+
+  publicar:
+    needs: integracao
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build e push com tags sha e latest
+        run: |
+          for app in backend frontend; do
+            imagem=$REGISTRO/commit-to-cloud-$app
+            docker build -t $imagem:${{ github.sha }} -t $imagem:latest $app
+            docker push $imagem:${{ github.sha }}
+            docker push $imagem:latest
+          done
