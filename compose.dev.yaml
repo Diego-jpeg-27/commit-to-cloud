@@ -1,0 +1,26 @@
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+
+  backend:
+    build: ./backend
+    command: ["node", "--watch", "--inspect=0.0.0.0:9229", "src/server.js"]
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./backend/src:/app/src
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:9229:9229"
+
+  frontend:
+    build: ./frontend
+    volumes:
+      - ./frontend/public:/usr/share/nginx/html:ro
+
+  proxy:
+    ports:
+      - "127.0.0.1:8080:80"
