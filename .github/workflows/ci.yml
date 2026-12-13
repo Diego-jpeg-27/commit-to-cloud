@@ -56,7 +56,7 @@ jobs:
       - name: Sobe o ambiente com o Compose de producao
         run: |
           cp .env.example .env
-          docker compose -f compose.yaml -f compose.prod.yaml up -d --pull never --wait
+          docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
 
       - name: Testa health e gravacao + leitura
         run: sh scripts/teste-api.sh http://localhost
