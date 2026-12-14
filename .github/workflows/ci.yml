@@ -142,6 +142,7 @@ jobs:
           ssh $DESTINO "cd ~/commit-to-cloud && \
             docker compose -f compose.yaml -f compose.prod.yaml pull && \
             docker compose -f compose.yaml -f compose.prod.yaml up -d --wait --remove-orphans && \
+            docker compose -f compose.yaml -f compose.prod.yaml exec -T proxy nginx -s reload && \
             docker image prune -f"
 
   pos-deploy:
