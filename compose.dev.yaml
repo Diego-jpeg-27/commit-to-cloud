@@ -15,6 +15,13 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
       - "127.0.0.1:9229:9229"
+    develop:
+      watch:
+        - action: restart
+          path: ./backend
+          ignore:
+            - node_modules/
+            - tests/
 
   frontend:
     build: ./frontend
