@@ -24,3 +24,7 @@ services:
   proxy:
     ports:
       - "127.0.0.1:8080:80"
+
+  prometheus:
+    ports:
+      - "127.0.0.1:9090:9090"
