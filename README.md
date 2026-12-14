@@ -219,6 +219,7 @@ git clone https://github.com/Diego-jpeg-27/commit-to-cloud.git
 cd commit-to-cloud
 cp .env.example .env
 docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
+docker compose -f compose.yaml -f compose.dev.yaml watch --no-up
 ```
 
 | Endereço | O que é |
@@ -232,7 +233,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build --wait
 
 Em dev:
 
-- O código do backend (`backend/src`) e do front (`frontend/public`) entra por volume. O backend roda com `node --watch`, então salvar um arquivo reinicia o processo na hora, sem rebuild. No front basta recarregar a página.
+- O código do backend (`backend/src`) e do front (`frontend/public`) entra por volume. O `watch` do Compose fica de olho na pasta `backend` e reinicia o container quando um arquivo é salvo, sem rebuild. No front basta recarregar a página.
 - Todas as portas de debug ficam presas em `127.0.0.1`, sem exposição para a rede.
 - O banco já sobe com quatro servidores de exemplo (`db/seed.sql`).
 
@@ -456,6 +457,19 @@ location /api/ {
     set $backend http://backend:3000;
     proxy_pass $backend;
 }
+```
+
+**8. Alteração instantânea não funcionava no Windows.**
+Na hora de testar a alteração instantânea, salvei o `app.js` e o backend não reiniciou. O arquivo novo estava dentro do container (conferi com `grep`), mas o `node --watch` não percebia a mudança. O projeto fica no disco do Windows, e o Docker Desktop não repassa os eventos de alteração de arquivo para o Linux do container, então o que depende desses eventos lá dentro nunca é avisado. A primeira tentativa foi o `docker compose watch` com `sync+restart` em `backend/src`, mas o Compose não vigia uma pasta que já é bind mount. Como o R3 pede código em volume, mantive o volume e coloquei o watch na pasta `backend` com `action: restart`. Agora quem detecta a mudança é o Compose, do lado do Windows, e ele só reinicia o container.
+
+```yaml
+develop:
+  watch:
+    - action: restart
+      path: ./backend
+      ignore:
+        - node_modules/
+        - tests/
 ```
 
 ## Custos e limpeza

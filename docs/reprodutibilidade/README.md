@@ -40,7 +40,7 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d --wait           # pro
 |------|------|------|
 | Imagens | build local | `ghcr.io/diego-jpeg-27/...:<sha>` |
 | Código | volume (`backend/src`, `frontend/public`) | dentro da imagem |
-| Backend | `node --watch` + `--inspect` | `node src/server.js` |
+| Backend | `--inspect` e reinício pelo `docker compose watch` | `node src/server.js` |
 | Portas | 8080, 3000, 9229, 5432 e 9090, todas em `127.0.0.1` | só 80 e 443 no proxy |
 | Proxy | `default.conf` (http) | `prod.conf` (https + redirect) |
 | Dados | `db/seed.sql` com 4 servidores | banco vazio |
@@ -62,9 +62,13 @@ Todos os `depends_on` usam `condition: service_healthy`, exceto Grafana → Prom
 
 ## Alteração instantânea em dev
 
-Com o ambiente de dev no ar:
+Com o ambiente de dev no ar, deixe o watch aberto num terminal:
 
-1. Edite qualquer arquivo em `backend/src`. O `node --watch` reinicia o processo em menos de um segundo, e `docker compose logs -f backend` mostra o reinício.
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml watch --no-up
+```
+
+1. Edite qualquer arquivo em `backend/src`. O código já está no container pelo volume, e o watch reinicia o backend assim que o arquivo é salvo. O próprio terminal do watch mostra o reinício.
 2. Edite `frontend/public/index.html` e recarregue o navegador. O arquivo é servido direto do volume.
 
 Nenhum dos dois casos precisa de rebuild.
