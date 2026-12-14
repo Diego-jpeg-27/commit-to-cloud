@@ -27,7 +27,7 @@ EC2 > Launch instance:
 |---|---|
 | Nome | commit-to-cloud |
 | AMI | Ubuntu Server 24.04 LTS (64-bit x86) |
-| Tipo | t3.micro (ou t2.micro, o que aparecer como "Free tier eligible") |
+| Tipo | t2.micro (é a que entra no free tier na us-east-1; confira o selo "Free tier eligible") |
 | Key pair | commit-to-cloud |
 | Armazenamento | 20 GiB gp3 (o free tier cobre até 30) |
 
@@ -113,7 +113,7 @@ O Docker publica portas por fora do ufw, mas no compose de produção só o ngin
 
 ## 9. Swap
 
-A t3.micro tem 1 GB de RAM e são seis containers (banco, back, front, proxy, Prometheus e Grafana). Sem swap o Grafana pode ser morto por falta de memória.
+A t2.micro tem 1 GB de RAM e são seis containers (banco, back, front, proxy, Prometheus e Grafana). Sem swap o Grafana pode ser morto por falta de memória.
 
 ```bash
 sudo fallocate -l 2G /swapfile
