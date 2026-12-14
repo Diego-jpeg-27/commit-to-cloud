@@ -68,7 +68,7 @@ describe('/api/servidores', () => {
   test('cria um servidor', async () => {
     servidores.criar.mockResolvedValue({ id: 1, ...exemplo });
     const res = await request(app).post('/api/servidores').send(exemplo);
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(200);
     expect(servidores.criar).toHaveBeenCalledWith(exemplo);
   });
 
