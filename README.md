@@ -56,6 +56,8 @@ Trabalho individual de Diego ([@Diego-jpeg-27](https://github.com/Diego-jpeg-27)
 
 ## Endereço da aplicação
 
+> **A VM foi desligada em 14/12/2026, depois da avaliação, para não gerar custo.** Os endereços abaixo não respondem mais. O ambiente de desenvolvimento continua rodando do mesmo jeito (ver [Como rodar em desenvolvimento](#como-rodar-em-desenvolvimento)), e a seção [Deploy](#deploy) explica como subir a produção de novo.
+
 | O quê | URL |
 |------|------|
 | Aplicação | https://commit-to-cloud.duckdns.org |
@@ -297,6 +299,7 @@ flowchart LR
 - Cada job depende do anterior: se um teste falha, nada é publicado nem implantado.
 - O script de teste usa `curl -f` e `set -e`, então qualquer resposta de erro derruba o pipeline.
 - Em PR, os três últimos jobs aparecem como "skipped".
+- O `deploy` só roda se a variável de repositório `DEPLOY_ATIVO` for `true`. Sem ela, `deploy` e `pos-deploy` aparecem como "skipped" também na `main`, e o pipeline continua testando e publicando as imagens.
 
 Mais detalhes em [docs/automacao](docs/automacao/README.md).
 
@@ -329,6 +332,8 @@ O `teste-api.sh` faz, em ordem:
 ## Deploy
 
 O deploy é feito pelo job `deploy`, por SSH, com uma chave usada só pelo pipeline. A VM foi preparada uma única vez, à mão, pelo console da AWS e por SSH. Depois disso, nenhum deploy precisa de intervenção manual.
+
+Hoje o deploy está desligado, porque a VM foi removida depois da avaliação. Para voltar a usar: preparar uma VM nova seguindo a tabela abaixo, cadastrar de novo os secrets e criar a variável `DEPLOY_ATIVO` com o valor `true` em Settings > Secrets and variables > Actions > Variables.
 
 ### Preparação da VM (feita uma vez)
 
@@ -490,6 +495,8 @@ Para remover tudo:
 3. EC2 > Security Groups e Key Pairs: apagar o `commit-to-cloud-sg` e o `commit-to-cloud`.
 4. Apagar o subdomínio no DuckDNS e os secrets do repositório.
 5. No mês seguinte, conferir no Billing que não houve cobrança.
+
+A limpeza foi feita em 14/12/2026, depois da avaliação: instância, Elastic IP, security group, par de chaves e secrets da VM foram removidos. O alerta de gasto ficou ativo, porque não tem custo.
 
 ## Contribuição de cada integrante
 
