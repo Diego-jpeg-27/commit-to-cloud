@@ -87,7 +87,7 @@ flowchart TB
     subgraph AWS["AWS - us-east-1"]
         EIP["Elastic IP"]
         subgraph SG["Security group: 22, 80, 443"]
-            subgraph EC2["EC2 t3.micro - Ubuntu 24.04"]
+            subgraph EC2["EC2 t2.micro - Ubuntu 24.04"]
                 HARD["sshd só com chave<br/>ufw: 22, 80, 443<br/>usuário deploy"]
                 CERT["certbot<br/>/etc/letsencrypt"]
                 subgraph NET["Rede interna do Docker Compose"]
@@ -191,7 +191,7 @@ commit-to-cloud/
 | Containers | Docker, Docker Compose | Mesmo ambiente em dev, CI e prod |
 | CI/CD | GitHub Actions | Testes, build, publicação e deploy |
 | Registro | GitHub Container Registry | Imagens com tag do commit e `latest` |
-| Nuvem | AWS EC2 (t3.micro) | VM de produção |
+| Nuvem | AWS EC2 (t2.micro) | VM de produção |
 | DNS | DuckDNS | Subdomínio gratuito |
 | Certificado | Let's Encrypt (certbot) | HTTPS válido com renovação automática |
 | Monitoramento | Prometheus 3.1, Grafana 11.4 | Coleta e painel |
@@ -337,7 +337,7 @@ O passo a passo completo, com cada comando, está em [docs/operacao/vm-aws.md](d
 |------|------|------|
 | 1 | MFA na conta root e alerta de gastos (Zero spend budget) | Console da AWS |
 | 2 | Par de chaves ed25519: uma pessoal e outra só para o pipeline | Meu computador |
-| 3 | Instância EC2 `t3.micro`, Ubuntu 24.04, 20 GB gp3, security group com 22, 80 e 443 | Console > EC2 > Launch instance |
+| 3 | Instância EC2 `t2.micro`, Ubuntu 24.04, 20 GB gp3, security group com 22, 80 e 443 | Console > EC2 > Launch instance |
 | 4 | Elastic IP associado à instância | Console > EC2 > Elastic IPs |
 | 5 | Subdomínio `commit-to-cloud.duckdns.org` apontado para o Elastic IP | Painel do DuckDNS |
 | 6 | Usuário `deploy` com sudo e as duas chaves no `authorized_keys` | SSH na VM |
@@ -414,7 +414,7 @@ As métricas são geradas por um middleware no backend, que conta cada requisiç
 | EC2 com Docker em vez de ECS ou Beanstalk | O R5 pede hardening de VM, e com Docker Compose o ambiente fica igual ao de dev. |
 | DuckDNS | O Let's Encrypt não emite certificado para IP nem para nomes `amazonaws.com`, e um domínio pago não entra no free tier. |
 | certbot no host, não em container | Fica mais simples. O certificado é emitido em modo standalone antes do primeiro deploy, e as renovações usam webroot através do nginx. |
-| Swap de 2 GB | A t3.micro tem 1 GB de RAM para seis containers. |
+| Swap de 2 GB | A t2.micro tem 1 GB de RAM para seis containers. |
 | `/api/metrics` bloqueado no proxy | As métricas mostram detalhes internos. Só o Prometheus precisa delas, e ele lê pela rede interna. |
 
 ## Problemas encontrados
@@ -436,12 +436,22 @@ A ideia inicial era usar o próprio endereço da EC2, mas o Let's Encrypt recusa
 **5. Chave SSH colada sem o cabeçalho.**
 Ao cadastrar o secret `VM_SSH_KEY`, os cinco hifens do início de `-----BEGIN OPENSSH PRIVATE KEY-----` ficaram de fora da seleção. Com a chave assim, o SSH do pipeline falharia com "invalid format". O erro foi percebido antes do merge, conferindo o conteúdo do secret.
 
+**6. Tipo de instância fora do free tier.**
+A VM foi criada como `t3.micro`. Depois, conferindo o Billing, vi que a conta está no free tier clássico, que na `us-east-1` cobre só a `t2.micro`. A `t3.micro` seria cobrada por hora. A troca foi feita sem recriar nada: parar a instância, mudar o tipo e ligar de novo. O Elastic IP, o disco, o certificado e o banco continuaram iguais, e os containers voltaram sozinhos com o `restart: unless-stopped`.
+
+```bash
+aws ec2 stop-instances --instance-ids <id>
+aws ec2 wait instance-stopped --instance-ids <id>
+aws ec2 modify-instance-attribute --instance-id <id> --instance-type t2.micro
+aws ec2 start-instances --instance-ids <id>
+```
+
 ## Custos e limpeza
 
 | Recurso | Custo |
 |------|------|
-| EC2 t3.micro + 20 GB gp3 | Dentro do plano gratuito da conta nova (descontado dos créditos) |
-| IPv4 público (Elastic IP) | Cerca de US$ 0,005/h, uns US$ 3,60/mês, descontado dos créditos |
+| EC2 t2.micro + 20 GB gp3 | Free tier (750 h/mês de t2.micro e até 30 GB de disco nos primeiros 12 meses) |
+| IPv4 público (Elastic IP) | Free tier (750 h/mês); fora dele, cerca de US$ 0,005/h |
 | GitHub Actions e GHCR | Gratuitos para repositório público |
 | DuckDNS e Let's Encrypt | Gratuitos |
 
