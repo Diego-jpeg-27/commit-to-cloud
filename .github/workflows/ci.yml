@@ -53,13 +53,23 @@ jobs:
           docker build -t $REGISTRO/commit-to-cloud-backend:$TAG backend
           docker build -t $REGISTRO/commit-to-cloud-frontend:$TAG frontend
 
+      - name: Certificado autoassinado no lugar do Let's Encrypt
+        run: |
+          mkdir -p certs/live/app
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj "/CN=localhost" \
+            -keyout certs/live/app/privkey.pem -out certs/live/app/fullchain.pem
+
       - name: Sobe o ambiente com o Compose de producao
+        env:
+          CERTS_DIR: ./certs
         run: |
           cp .env.example .env
           docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
 
-      - name: Testa health e gravacao + leitura
-        run: sh scripts/teste-api.sh http://localhost
+      - name: Testa health, redirect, grafana e gravacao + leitura
+        env:
+          CURL_OPTS: -k
+        run: sh scripts/teste-api.sh https://localhost
 
       - name: Logs em caso de falha
         if: failure()
@@ -93,3 +103,51 @@ jobs:
             docker push $imagem:${{ github.sha }}
             docker push $imagem:latest
           done
+
+  deploy:
+    needs: publicar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency: producao
+    env:
+      DESTINO: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chave SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VM_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Copia Compose, proxy e monitoramento para a VM
+        run: |
+          ssh $DESTINO "mkdir -p ~/commit-to-cloud"
+          scp -r compose.yaml compose.prod.yaml proxy monitoring $DESTINO:~/commit-to-cloud/
+
+      - name: Gera o .env na VM a partir dos secrets
+        run: |
+          ssh $DESTINO "umask 077 && cat > ~/commit-to-cloud/.env" <<FIM
+          DB_USER=inventario
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          DB_NAME=inventario
+          GHCR_OWNER=diego-jpeg-27
+          TAG=${{ github.sha }}
+          GRAFANA_PASSWORD=${{ secrets.GRAFANA_PASSWORD }}
+          FIM
+
+      - name: docker compose pull e up
+        run: |
+          ssh $DESTINO "cd ~/commit-to-cloud && \
+            docker compose -f compose.yaml -f compose.prod.yaml pull && \
+            docker compose -f compose.yaml -f compose.prod.yaml up -d --wait --remove-orphans && \
+            docker image prune -f"
+
+  pos-deploy:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testa a URL publica
+        run: sh scripts/teste-api.sh https://${{ secrets.DOMINIO }}
