@@ -446,6 +446,18 @@ aws ec2 modify-instance-attribute --instance-id <id> --instance-type t2.micro
 aws ec2 start-instances --instance-ids <id>
 ```
 
+**7. 502 em tudo depois de um deploy.**
+Depois de religar a VM e rodar o deploy, o job `pos-deploy` falhou e o site inteiro passou a responder 502, mas o redirect da porta 80 continuava funcionando. Os logs do proxy mostravam `connect() failed (111: Connection refused)` para `172.18.0.4:3000`. O deploy tinha recriado o backend e o frontend com imagens novas, e eles ganharam outros IPs na rede do Compose. O proxy não foi recriado, e o nginx resolve o nome do `proxy_pass` só uma vez, quando sobe, então continuava mandando para os IPs antigos. Reiniciar o proxy resolveu na hora. A correção definitiva foi colocar `resolver 127.0.0.11 valid=10s` (o DNS interno do Docker) e passar o endereço por variável no `proxy_pass`, o que faz o nginx resolver o nome de novo. Testei em dev removendo e recriando só o backend: o IP mudou e a API continuou respondendo sem reiniciar o proxy. Também acrescentei um `nginx -s reload` no fim do deploy, porque o `prod.conf` é montado como arquivo e o `up -d` não recria o proxy quando só ele muda.
+
+```nginx
+resolver 127.0.0.11 valid=10s;
+
+location /api/ {
+    set $backend http://backend:3000;
+    proxy_pass $backend;
+}
+```
+
 ## Custos e limpeza
 
 | Recurso | Custo |
