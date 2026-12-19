@@ -48,6 +48,8 @@ A documentação mais detalhada está dividida em três pilares:
 | Automação | Dá para chegar em produção sem passo manual? | [docs/automacao](docs/automacao/README.md) |
 | Operação | O sistema está seguro, no ar e observável? | [docs/operacao](docs/operacao/README.md) |
 
+Há também um guia de cobertura e qualidade de código, com Jest e SonarQube: [docs/testes](docs/testes/README.md).
+
 ---
 
 ## Equipe
@@ -171,7 +173,7 @@ commit-to-cloud/
 │   └── grafana/              # datasource e painel provisionados
 ├── db/seed.sql               # dados de exemplo (só dev)
 ├── scripts/teste-api.sh      # teste usado na integração e no pós-deploy
-├── docs/                     # guias por pilar
+├── docs/                     # guias por pilar e guia de testes
 ├── compose.yaml              # base comum
 ├── compose.dev.yaml          # sobrescritas de dev
 ├── compose.prod.yaml         # sobrescritas de prod
@@ -308,6 +310,7 @@ Mais detalhes em [docs/automacao](docs/automacao/README.md).
 | Tipo | Onde | Como rodar |
 |------|------|------|
 | Unitários da API (15 testes) | `backend/tests/api.test.js` | `cd backend && npm test` |
+| Cobertura | `backend/coverage` (gerada) | `cd backend && npx jest --coverage` |
 | Lint do front | `frontend/eslint.config.js` | `cd frontend && npm run lint` |
 | Integração | job `integracao` | `sh scripts/teste-api.sh http://localhost:8080` com o ambiente de dev no ar |
 | Pós-deploy | job `pos-deploy` | `sh scripts/teste-api.sh https://commit-to-cloud.duckdns.org` |
@@ -328,6 +331,8 @@ O `teste-api.sh` faz, em ordem:
 4. cria um servidor;
 5. lê o servidor criado pelo id;
 6. apaga o servidor.
+
+Os resultados de cobertura, a análise com o SonarQube e o que ainda falta testar estão em [docs/testes](docs/testes/README.md).
 
 ## Deploy
 

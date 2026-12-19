@@ -1,0 +1,15 @@
+{
+  "name": "lab-tarifa",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "jest",
+    "cobertura": "jest --coverage"
+  },
+  "jest": {
+    "collectCoverageFrom": ["src/**/*.js"]
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
+  }
+}
